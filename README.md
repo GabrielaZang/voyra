@@ -7,8 +7,7 @@ Voyra is a scene-driven outfit exploration and shopping product, built around th
 ## Documentation
 
 - [Product Documentation](./docs/01-product/README.md) — Product positioning, architecture, user journeys, MVP scope, module breakdown, and roadmap.
-- [Architecture Documentation](./docs/02-architecture/README.md) — System architecture, technology baseline, engineering rules, and deployment guidelines.
-- [Module Contracts](./docs/03-module-contract/README.md) — Per-module interface contracts, service mapping, and data models.
+- [Architecture Documentation](./docs/02-architecture/README.md) — System architecture, technology baseline, module contracts, engineering rules, and deployment guidelines.
 
 ## Tech Stack
 
@@ -38,8 +37,8 @@ Voyra is a scene-driven outfit exploration and shopping product, built around th
 - **frontend**: React application, including pages, components, state management, and API calls.
 - **docs**: Project documentation.
   - **docs/01-product**: Product design, MVP scope, module breakdown, and roadmap.
-  - **docs/02-architecture**: System architecture, technology baseline, engineering rules, and deployment guidelines.
-  - **docs/03-module-contract**: Per-module interface contracts, service mapping, and data models.
+  - **docs/02-architecture**: System architecture, technology baseline, module contracts, engineering rules, and deployment guidelines.
+    - **03-module-contract**: Per-module interface contracts, service mapping, and data models.
 
 ## Development Plan
 

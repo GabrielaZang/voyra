@@ -33,6 +33,7 @@
 
 ### 02-architecture
 
+- `02-architecture/00-human-ai-boundary.md` — human and AI responsibility boundary.
 - `02-architecture/08-high-risk-logic.md` — idempotency, retries, compensation, and cross-service failures.
 - `02-architecture/09-coding-rules.md` — naming, layering, exceptions, transactions, dependency injection, and messaging.
 - `02-architecture/11-cache-strategy.md` — cache selection, key naming, TTL, invalidation, consistency, risk protection, and module cache policies.
@@ -41,7 +42,6 @@
 
 - Module Contracts — fixed path pending.
 - Product Documentation — fixed path pending.
-- `00-human-ai-boundary.md` — existence and path pending.
 
 ## Conflict Handling
 

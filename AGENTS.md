@@ -51,7 +51,7 @@
 - High-risk logic: `02-architecture/08-high-risk-logic.md`.
 - Code rules: `02-architecture/09-coding-rules.md`.
 - If product documentation conflicts with a module contract, the module contract defines the constraint; revise product documentation from the confirmed result.
-- Use `00-human-ai-boundary.md` only after its existence and path are confirmed.
+- Human and AI responsibility boundary: `02-architecture/00-human-ai-boundary.md`.
 
 ## Minimum Pre-Commit Checks
 

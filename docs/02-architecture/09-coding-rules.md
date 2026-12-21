@@ -76,6 +76,9 @@ This document does not repeat high-risk business decisions. Rules for order idem
 - Cross-service consistency continues to follow the idempotency, limited retry, and failure-handling rules defined in High Risk Logic.
 - Internal `this` calls to transaction methods within the same class are avoided, to prevent the Spring proxy from making the transaction ineffective.
 
+## Cache Rules
+- Follow `11-cache-strategy.md` for cache implementation. V1.0 must not introduce in-process local business caches such as Caffeine or Guava Cache. Regular business data must update MySQL first and then delete the cache; business code must not write updated values back to cache. Do not adopt multi-level caching, `@CachePut`, or tutorial-based cache patterns unless `11-cache-strategy.md` is updated and the change is confirmed.
+
 ## Logging Coding Rules
 - Log levels, format, TraceId propagation, and sensitive information rules follow the Logging and Tracing document.
 - Business code outputs logs only through the SLF4J facade.

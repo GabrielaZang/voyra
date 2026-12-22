@@ -26,17 +26,19 @@
 
 ### 03-development-standards
 
-- `03-development-standards/01-ai-coding-guidelines.md` — AI permissions and confirmation boundaries.
-- `03-development-standards/02-engineering-baseline.md` — test scope, layering, verification types, and L1–L4.
-- `03-development-standards/03-business-rule-standards.md` — business-rule writing, numbering, ownership, changes, and deprecation.
-- `03-development-standards/04-ai-collaboration-workflow.md` — collaboration phases, responsibilities, and confirmation points.
+- `03-development-standards01-ai-coding-guidelines.md` — AI permissions and confirmation boundaries.
+- `03-development-standards03-business-rule-standards.md` — business-rule writing, numbering, ownership, changes, and deprecation.
+- `03-development-standards04-ai-collaboration-workflow.md` — collaboration phases, responsibilities, and confirmation points.
 
 ### 02-architecture
 
-- `02-architecture/00-human-ai-boundary.md` — human and AI responsibility boundary.
-- `02-architecture/08-high-risk-logic.md` — idempotency, retries, compensation, and cross-service failures.
-- `02-architecture/09-coding-rules.md` — naming, layering, exceptions, transactions, dependency injection, and messaging.
-- `02-architecture/11-cache-strategy.md` — cache selection, key naming, TTL, invalidation, consistency, risk protection, and module cache policies.
+- `02-architecture00-human-ai-boundary.md` — human and AI responsibility boundary.
+- `02-architecture02-engineering-baseline.md` — test scope, layering, verification types, and L1–L4.
+- `02-architecture07-logging-tracing.md` — logging configuration, TraceId, MDC and distributed tracing rules.
+- `02-architecture08-high-risk-logic.md` — idempotency, retries, compensation, and cross-service failures.
+- `02-architecture09-coding-rules.md` — naming, layering, exceptions, transactions, dependency injection, and messaging.
+- `02-architecture10-ci-cd-deployment.md` — CI pipeline, deployment, smoke-test and rollback procedures.
+- `02-architecture11-cache-strategy.md` — cache selection, key naming, TTL, invalidation, consistency, risk protection, and module cache policies.
 
 ### Pending path confirmation
 
@@ -45,13 +47,13 @@
 
 ## Conflict Handling
 
-- Business-rule standards: `03-development-standards/03-business-rule-standards.md`.
+- Business-rule standards: `03-development-standards03-business-rule-standards.md`.
 - Concrete business rules: the corresponding module contract.
-- Verification types and L1–L4 mapping: `03-development-standards/02-engineering-baseline.md`.
-- High-risk logic: `02-architecture/08-high-risk-logic.md`.
-- Code rules: `02-architecture/09-coding-rules.md`.
+- Verification types and L1–L4 mapping: `02-architecture02-engineering-baseline.md`.
+- High-risk logic: `02-architecture08-high-risk-logic.md`.
+- Code rules: `02-architecture09-coding-rules.md`.
 - If product documentation conflicts with a module contract, the module contract defines the constraint; revise product documentation from the confirmed result.
-- Human and AI responsibility boundary: `02-architecture/00-human-ai-boundary.md`.
+- Human and AI responsibility boundary: `02-architecture00-human-ai-boundary.md`.
 
 ## Minimum Pre-Commit Checks
 

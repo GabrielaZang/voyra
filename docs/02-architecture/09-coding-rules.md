@@ -126,5 +126,37 @@ This document does not repeat high-risk business decisions. Rules for order idem
 - AI must not expand test scope, adjust business limits, or modify finalized data contracts on its own.
 - When a requirement conflicts with a finalized document, the discrepancy must be reported first; after human confirmation, it is decided whether the implementation changes.
 
+## API & Event General Specification
+### HTTP API General Constraints
+- All HTTP interfaces return a unified top-level response body containing code, message, data, and traceId.
+- TraceId is returned within response payload for troubleshooting; follow tracing rules defined in `07-logging-tracing.md`.
+- Date-time values use UTC ISO-8601 format; timestamps must not be passed as raw long milliseconds without agreed contract.
+- Pagination follows uniform request-response field conventions for page number, page size, total count and page-total.
+- Business error codes are defined within corresponding module contracts; avoid scattered hard-coded magic error numbers.
+- Parameter validation failures, business exceptions, and system exceptions map to corresponding code and message via global exception handler.
+- Frontend-facing entities must not expose internal database entity structures directly; use Request / Response DTO only.
+
+### Event / MQ Message General Constraints
+- Event class naming uses past-tense style as defined in naming conventions.
+- Every event must contain traceId for linkage with original request.
+- Event payload must not expose internal database entity; define dedicated event model classes.
+- Modifications to event field structures count as public-contract changes and require human confirmation.
+
+> Test method naming: both `should_return_xxx_when_yyy` and `xxxShouldYyyWhenZzz` patterns are acceptable, pick one consistently inside each test class.
+
+## Database General Specification
+### Naming & Field Conventions
+- Database table names use snake_case, module-prefixed where appropriate.
+- Every business table includes primary key id, created_at, updated_at. Logical deletion uses `deleted` flag instead of physically removing rows.
+- Avoid overly broad nullable fields; define null-or-not-null semantics explicitly in module contract.
+- Indexes: unique indexes are used to enforce idempotency and business uniqueness constraints; do not create redundant indexes.
+- DDL scripts (table, column, index, constraint changes) are managed manually. V1.0 does not adopt Flyway or Liquibase.
+
+### Change Safety Rules
+- Any change to table structure, fields, indexes, constraints, or data semantics counts as high-risk modification.
+- AI must stop implementation and request human confirmation before performing any database-schema related change.
+- Schema changes are reviewed manually and executed manually against target environment; CI/CD pipeline will not apply DDL automatically.
+- Never execute destructive DROP / ALTER statements against demo environment without manual pre-check and backup.
+
 ## Version Note
 This document is the code writing standard for Voyra V1.0. Backend layering, object conversion, MyBatis implementation, general technical constraints, exception handling, local transactions, logging usage, Feign calls, message consumption, code organization, and testing all follow the rules defined in this document.

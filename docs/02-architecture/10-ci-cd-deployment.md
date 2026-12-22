@@ -60,6 +60,7 @@ Backend CI and frontend CI run in parallel. Both jobs must pass before the pipel
 - Set up Node 20 LTS. The Node version is pinned through `.nvmrc` in the repository or the `engines` field in `package.json`; the pipeline does not use an unpinned version.
 - Install dependencies.
 - Run TypeScript type checking.
+- Run Vitest unit tests.
 - Run the production build.
 - V1.0 does not enforce a Lint gate and does not introduce oxlint or an ESLint pipeline check.
 - The pipeline may proceed to image build only after these checks pass.
@@ -86,6 +87,9 @@ After CI passes, the pipeline automatically builds and pushes images. Deployment
 - Docker Compose updates the configuration and restarts services.
 - After deployment, the backend `/actuator/health` endpoint is requested. Deployment is considered successful only if it returns `UP`.
 - If the health check fails, the workflow terminates and does not automatically roll back.
+- After deployment-phase health check passes, human operators shall perform manual smoke verification covering database, Redis, RabbitMQ connectivity and core happy-path business APIs.
+- If health check or manual smoke verification fails: trigger human alert. Do NOT debug or fix defects directly within the cloud demo environment. Roll back by manually redeploying a historical stable image.
+- V1.0 has no program-driven automatic rollback capability; rollback is a manual operator action.
 
 ### Deployment Controls
 
@@ -97,14 +101,11 @@ After CI passes, the pipeline automatically builds and pushes images. Deployment
 
 The cloud demo environment uses the following fixed directory structure:
 
-```text
-/opt/voyra
-├── docker-compose.yml
-├── .env
-├── nginx/
-└── data/
-
-```
+    /opt/voyra
+    ├── docker-compose.yml
+    ├── .env
+    ├── nginx/
+    └── data/
 
 - `docker-compose.yml` is the global orchestration file. It may be committed to the repository and only references images and environment variables.
 - `.env` stores sensitive server environment variables and is not committed to the repository.

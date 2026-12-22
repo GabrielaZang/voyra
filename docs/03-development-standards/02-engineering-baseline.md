@@ -2,341 +2,327 @@
 
 ## Purpose and Scope
 
-This document defines the engineering validation baseline for Voyra V1.0 during human-led development with AI assistance. It applies to backend and frontend development, unit tests, integration tests, API self-testing, end-to-end verification, and pre-commit checks.
+This document defines the engineering baseline for Voyra V1.0.
 
-This document mainly defines:
+It controls how AI and human engineers verify code in this project.
 
-- Test scope and risk classification.
-- Test layers and the boundaries for using mocks and real databases.
-- Backend and frontend testing tools.
-- Test naming and organization.
-- AI verification permission levels.
-- The responsibilities of the local, cloud server, and final deployment environments.
-- CI, pre-commit, and pre-merge verification requirements.
-- Test data management and cleanup requirements.
+The baseline is risk-driven, not coverage-driven. It does not require a fixed code coverage percentage. Tests should cover real risks, especially state changes, data consistency, payment, idempotency, concurrency, transactions, message consumption, permission checks, and external API contracts.
 
-This document does not repeat rules defined in other authoritative documents.
+This baseline is tailored for Voyra V1.0 and shall be reviewed and revised for V1.1 and later releases.
 
-## Authoritative Sources
-
-- docs/02-architecture/07-logging-tracing.md: logging, TraceId, MDC, and tracing.
-- docs/02-architecture/08-high-risk-logic.md: idempotency, retry, high-risk logic, and failure-handling boundaries.
-- docs/02-architecture/09-coding-rules.md: naming, layering, exceptions, transactions, Feign, and coding constraints.
-- docs/02-architecture/10-ci-cd-deployment.md: CI/CD, images, and deployment rules.
-- docs/02-architecture/11-cache-strategy.md: cache keys, serialization, and cache consistency.
-- docs/03-development-standards/01-ai-coding-guidelines.md: AI behavior constraints and permission boundaries.
-- docs/03-development-standards/03-business-rule-standards.md: how business rules are written and where they belong.
-- docs/03-development-standards/04-ai-collaboration-workflow.md: collaboration between solo development and AI.
-- AGENTS.md: project entry point, hard-constraint summary, and document index.
-
-This document is the authoritative source for AI test and verification permission levels. `01-ai-coding-guidelines.md` defines what AI may and may not modify. `04-ai-collaboration-workflow.md` defines how humans and AI collaborate at each task stage. `AGENTS.md` contains only a key constraint summary and document index; it does not repeat detailed rules.
+Specialized performance load-testing and full security penetration testing are out-of-scope for this document. Only minimal necessary validation is covered here.
 
 ## Environment Responsibilities
 
 ### Local Development Environment
 
-The local environment is responsible for:
+The local environment is for fast development feedback.
 
-- Single-module development.
-- Fast unit tests.
-- Tests for affected modules.
-- Necessary Mapper tests against a real MySQL database.
-- A small number of basic API checks.
+It may run:
+
+- Unit tests
+- Mapper integration tests with a local MySQL test database
+- Frontend type-check, build, and Vitest
+- Module-level API tests when the required dependencies are available
+
+The local environment must not be used as the final proof for:
+
+- Payment callback behavior
+- Order state transitions under concurrency
+- RabbitMQ retry, dead-letter, or duplicate consumption behavior
+- Full E2E business flows
+- Production-like configuration validation
 
 Locally, start only the current module and its minimum dependencies. Do not start all microservices, all middleware, and the complete test suite by default.
 
-Mock tests themselves usually do not significantly increase resource usage. The main load comes from running multiple Spring Boot JVMs, MySQL, Redis, RabbitMQ, the frontend development server, the IDE, AI tools, and test processes at the same time.
+### Cloud Test Environment
 
-### Cloud Server
+The cloud test environment is the authoritative environment for integration and E2E verification.
 
-The cloud server is responsible for:
+It must be used for:
 
-- Starting all services and middleware.
-- Cross-service integration testing.
-- Full testing.
-- Core transaction-flow verification.
-- Failure-scenario verification.
+- Full service startup verification
+- Real MySQL, Redis, and RabbitMQ integration
+- Cross-service API flows
+- Payment and order state transition tests
+- Message queue retry and dead-letter verification
+- Frontend-backend integration verification
+- Final pre-merge validation for high-risk changes
 
-On a low-spec server, limit the memory allocated to each JVM and to MySQL, Redis, and RabbitMQ. The server must use an independent test database. The security group should open only the required ports, and middleware must not be exposed directly to the public network.
+The cloud test environment must use an independent test database. It must not connect to the demo database for automated tests.
+
+Network access should be limited by security groups. Middleware ports must not be exposed to the public internet unless explicitly approved.
 
 ### Final Deployment Environment
 
-The final deployment environment is responsible only for:
+The final deployment environment is used for deployment and post-deployment smoke tests.
 
-- Deploying a version that has already passed verification.
-- Running post-deployment smoke tests.
+It must not be used for large-scale automated testing, repeated debugging, or dirty test data creation.
 
-Do not perform repeated debugging or large-scale testing in the final deployment environment.
+After deployment, only run minimal smoke checks: service registration, configuration, the database, Redis, RabbitMQ, and core APIs needed to prove the system is alive and reachable.
+
+Smoke-test failures shall trigger alerts. Do not accept new traffic until issues are resolved or rollback is completed. Rollback follows `docs10-ci-cd-deployment.md`.
 
 ## Test Scope
 
-V1.0 does not require an independent test for every new Service method, but core logic must not remain unverified. Test intensity is determined by risk.
+### Mandatory Risk Categories
 
-### Risk Categories That Must Be Covered
+The following areas must have tests or verification records before merge:
 
-The core logic in the following risk categories must cover normal scenarios, illegal states, dependency failures, and key boundaries. The writing, numbering, ownership, and change standards for business rules are defined in `03-business-rule-standards.md`. Specific business rules are defined in the corresponding module contracts. The items in parentheses are examples only.
+- User authentication and permission checks
+- Product detail and product data consistency
+- Cart add, update, delete, and merge behavior
+- Order creation, cancellation, timeout, and state transitions
+- Payment initiation, callback, idempotency, and duplicate notification handling
+- Coupon or discount calculation, if included in the current scope
+- Inventory or stock-related state changes, if included in the current scope
+- RabbitMQ message publishing, consumption, retry, and failure handling
+- Redis cache consistency with MySQL
+- Frontend state-changing pages, including cart, checkout, order, and payment flows
+- Public API contract compatibility for existing endpoints
 
-- Payment and order consistency: for example, order creation after successful payment, ensuring the same payment result creates an order only once, and order-creation failure.
-- Idempotency and repeated consumption: for example, unique-index conflicts and repeated message consumption.
-- Cart business constraints: for example, cart capacity limits, invalid cart-item handling, and cart-cleanup failure.
-- Cross-service dependency failure: for example, an unavailable product snapshot and interruption when a cross-service call fails.
-- Cache and database consistency: for example, consistency behavior after cache updates.
+In addition, failure scenarios must verify TraceId propagation, MDC context, and error logging with sufficient diagnostic information; exceptions must not be silently swallowed. Logging details follow `docs07-logging-tracing.md`.
 
-### Ordinary Logic
+### Ordinary Read-Only Logic
 
-Ordinary queries, simple field assembly, parameter passing, pure getters, and simple conversions may be verified through compilation, existing tests, or basic API checks.
+Ordinary read-only query logic does not require a test for every method.
 
-If such logic later develops complex branches, it must be upgraded to mandatory testing.
+It needs verification when it:
+
+- Crosses service boundaries
+- Uses complex SQL
+- Affects pagination, sorting, or filtering correctness
+- Reads data written by state-changing flows
+- Is exposed as a public API
 
 ### Incremental Changes
 
-When modifying existing business behavior, add or update tests at the same time. Do not change the code while leaving assertions that no longer match the intended behavior.
+For every code change, AI must identify the affected risk category and run the minimum relevant verification.
 
-When a test fails, first determine whether it is a code error, a test error, or a changed requirement. Do not modify assertions merely to make the test pass.
-
-### Coverage
-
-V1.0 does not set a mandatory numeric coverage target. Coverage is only a reference and must not be increased by adding meaningless assertions.
+If a change affects a mandatory risk category, local unit tests alone are not enough. The change must be marked for cloud test environment verification before merge.
 
 ## Test Layers
 
 ### Unit Tests
 
-For the backend, use JUnit 5 and Mockito to mock Mapper, Feign, Redis, RabbitMQ, and other dependencies. Verify:
+Unit tests are used for isolated business logic.
 
-- Business branches.
-- Parameter validation.
-- Exception propagation.
-- Whether execution stops after a failure.
+Backend unit tests use JUnit 5 and Mockito.
 
-For the frontend, use Vitest to test utility functions, state-management logic, and key interaction branches.
+Unit tests may mock:
+
+- Database mappers
+- Redis operations
+- RabbitMQ publishing
+- External HTTP clients
+- Time-dependent logic when needed
+
+Unit tests must not be used to prove real SQL behavior, real transaction behavior, real Redis behavior, or real RabbitMQ behavior.
 
 ### Integration Tests
 
-Mapper behavior, SQL, transaction rollback, and unique-index conflicts must be verified against a real MySQL database. Mocks cannot truly verify these behaviors.
+Integration tests are used for real infrastructure behavior.
 
-Local integration tests should prefer an independent local MySQL test database. CI uses a GitHub Actions MySQL service container to run Mapper integration tests directly related to the current change.
+Mapper and SQL integration tests must use a real MySQL test database.
 
-If the service container fails to start or times out, mark the PR as blocked. Run the related integration tests locally or on the cloud server, and record the failure reason and supplementary result in the PR.
+Redis and RabbitMQ may be mocked unless business logic strictly depends on real-middleware behavior. Only MySQL must use real instances for mapper-related integration tests.
 
-Testcontainers is a later option for standardizing database versions or simplifying management of multiple databases. It is not mandatory in V1.0.
+Integration tests must cover:
+
+- SQL correctness
+- Transaction rollback and commit behavior
+- Unique index constraints
+- Optimistic lock behavior
+- Cache and database consistency checks
+- Message publishing and consumption integration when the module owns that behavior
 
 ### End-to-End Verification
 
-End-to-end verification runs on the cloud server and covers:
+End-to-end verification is executed in the cloud test environment.
 
-- Product browsing.
-- Adding items to the cart.
-- Checkout.
-- Successful payment.
-- Order creation.
-- Read-only order viewing.
+V1.0 does not introduce Playwright or Cypress as mandatory E2E tools.
 
-It also verifies failure scenarios such as repeated payment, order-creation failure, and cart-cleanup failure.
+E2E verification may use:
 
-API testing is not defined as a separate mandatory layer. Basic API calls serve as module-verification methods, while the core transaction flow is included in end-to-end verification.
+- HTTP API calls
+- Database checks
+- Redis checks
+- RabbitMQ queue checks
+- Frontend manual verification with recorded steps
+
+E2E verification only checks business flow correctness. Concurrency and high-traffic scenarios are not part of the V1.0 E2E baseline.
+
+E2E is mandatory for:
+
+- Order creation to payment callback flow
+- Duplicate payment callback handling
+- Order timeout cancellation
+- Cart to order submission flow
+- Any cross-service state transition
 
 ## Frontend Test Scope
 
-V1.0 frontend tests include:
+Frontend tests focus on business-critical interactions, not full visual coverage.
 
-- Utility functions.
-- State-management logic.
-- Key interaction branches.
-- Necessary component-rendering behavior.
+Required frontend verification:
 
-Use React Testing Library for key components as needed. Ordinary presentational components are not required to have component tests.
+- TypeScript type-check
+- Production build
+- Vitest for pure utility functions
+- React Testing Library for state-changing components when logic is non-trivial
+- Manual verification for checkout, payment, order status, and cart operations
 
-V1.0 does not introduce Playwright or Cypress and does not require complete E2E testing. The core transaction flow is covered by cloud-server end-to-end verification, followed by post-deployment smoke tests.
+Frontend read-only pages may rely on type-check, build, and manual smoke verification.
 
-Basic frontend verification includes:
+Frontend state-changing pages must have component or interaction tests for critical paths.
 
-- TypeScript type checking.
-- Build.
-- Vitest.
-- Necessary basic page checks.
+AI may verify error rendering for 4xx and 5xx responses using invalid parameters or mocked failure responses; it must not generate abnormal traffic or trigger real failure flows on state-changing operations.
 
-After modifying a read-only frontend query page, AI may start the frontend development server and check whether the page renders correctly, handles empty data, and handles invalid parameters. If the page depends on a read-only backend API, AI may start the current backend module and its minimum dependencies for joint debugging, but it must not modify or bypass the API contract.
-
-For state-changing operation entries on a page, such as delete, submit, or payment, AI only verifies that the entry renders correctly and does not trigger the actual call. Changes involving cart, checkout, order, or other state-changing behavior must be upgraded to L3 or L4, and the actual business result must be reviewed by a human.
-
-## Test Naming and Organization
-
-### Backend
-
-- Place test classes under `src/test/java`.
-- Keep the same package structure as the main code.
-- Use `XxxTest` for class names.
-- Use `should_return_xxx_when_yyy` for test method names.
-- Each test method should express one clear behavior.
-
-### Frontend
-
-- Use `xxx.test.ts` for utility-function tests.
-- Use `xxx.test.tsx` for component tests.
-- Place test files near the tested file or in the project's agreed `__tests__` directory.
-- Use clear `should_..._when_...` names.
-
-Tests must not depend on execution order or share mutable state. List assertions must not depend on return order unless that order is itself a confirmed business rule.
-
-## Testing Tools
-
-- Backend: JUnit 5 and Mockito.
-- Frontend: Vitest; React Testing Library for key components as needed.
-- Real database: an independent local MySQL test database; a GitHub Actions MySQL service container in CI.
-- Testcontainers: a later CI option, not mandatory in V1.0.
-- E2E: not introduced in V1.0.
-- AssertJ: optional, not mandatory.
+Frontend npm dependency upgrades must pass type-check, build, and Vitest. Upgrades involving state-changing components must be escalated to L3 review.
 
 ## AI Verification Permissions
 
-This section defines verification depth only. Task stages and collaboration rhythm follow `04-ai-collaboration-workflow.md`; whether AI may modify code follows `01-ai-coding-guidelines.md`.
+General constraint across all L1-L4 levels: AI must not bypass defined API contracts to construct privilege-escalation test scenarios. Privilege-check related test cases shall be written and reviewed by human engineers.
 
-### L1
+### L1: Static and Local Safe Checks
 
-Applies to:
+AI may run these without asking:
 
-- DTO field changes.
-- Comment changes.
-- Constant changes.
-- Pure refactoring protected by existing tests.
+- Backend compile
+- Backend single-module test
+- Backend unit test
+- Frontend type-check
+- Frontend build
+- Frontend Vitest
+- Git diff review
+- Code style and obvious bug review
 
-AI may:
+AI must report the exact command and result.
 
-- Compile.
-- Run related tests.
+### L2: Local Integration Checks
 
-AI must not start services or call APIs on its own.
+AI may run local integration checks when:
 
-### L2
+- The required local service or middleware is already running
+- The test uses an independent test database
+- The operation does not modify demo data
+- The operation does not call real payment providers
+- The operation does not send real external notifications
 
-Applies to:
+AI must state which dependency was used and whether it was real or mocked.
 
-- Product queries.
-- Category queries.
-- Scene and lookbook content.
-- Cart queries.
-- Other read-only page-data APIs.
-- Rendering verification for frontend read-only pages.
+### L3: Cloud Test Environment Checks
 
-AI may:
+AI may prepare commands or scripts for cloud test environment verification, but must not execute destructive operations without explicit confirmation.
 
-- Compile and run tests.
-- Start a single module.
-- Call basic read-only APIs.
-- Start the frontend development server to check page rendering, empty-data handling, and invalid-parameter handling.
-- Jointly debug the current backend read-only API when necessary.
+AI may propose:
 
-For state-changing operation entries on a page, such as delete, submit, or payment, AI only verifies that the entry renders correctly and does not trigger the actual call.
+- API test sequences
+- Database verification SQL
+- Redis verification commands
+- RabbitMQ queue checks
+- Smoke test steps
 
-### L3
+AI must not directly modify cloud test environment data unless the user explicitly approves the exact operation.
 
-Applies to:
+### L4: Payment, Order, Message, and High-Risk Business Flows
 
-- Adding items to the cart.
-- Modifying cart items.
-- Checkout.
-- Cache updates.
+For payment, order state transitions, idempotency, inventory, coupon calculation, and message retry flows:
 
-AI may run tests, start services, and call APIs, but all state-changing results must be reviewed by a human.
+AI may run existing automated tests and inspect logs.
 
-### L4
+AI must not judge whether the business result is correct only from logs or HTTP responses.
 
-Applies to:
-
-- Order creation after successful payment.
-- Idempotency.
-- Repeated message consumption.
-- Order-creation failure.
-- Cart-cleanup failure.
-- Cross-service failure handling.
-
-AI may only:
-
-- Compile.
-- Run tests.
-- View logs.
-
-AI must not judge whether the business result is correct or modify idempotency, retry, or compensation strategies on its own. The final result must be reviewed by a human.
+AI must prepare a verification record and ask a human to confirm the final business result.
 
 ## CI and Test Execution
+
+CI uses GitHub Actions.
 
 ### PR Stage
 
 Run:
 
-- Backend compilation.
-- Unit tests for affected modules.
-- Frontend type checking, build, and Vitest.
-- Mapper integration tests directly related to the change.
+- Backend compile
+- Backend unit tests
+- Frontend type-check
+- Frontend build
+- Frontend Vitest
+- Affected module tests
 
-CI uses a GitHub Actions MySQL service container to run affected Mapper integration tests. If the service container fails to start or times out, mark the PR as blocked. Run the related integration tests locally or on the cloud server, and record the failure reason and supplementary result in the PR.
+For documentation-only changes, compilation is not required; reviewers must check format completeness and conflicts with confirmed business descriptions.
+
+CI must not require full E2E for every PR.
 
 ### Before Merge
 
-Changes related to payment, orders, cart, or idempotency must:
+High-risk changes must pass cloud test environment verification before merge.
 
-- Run the full unit-test suite.
-- Run the necessary database integration tests.
-- Complete end-to-end verification on the cloud server.
+High-risk changes with registered defect issues must link the issue number in the PR and describe the regression test cases.
 
-Ordinary queries and simple refactoring do not require starting every service each time.
+If CI database containers fail to start, the run must be marked failed. It must not be treated as a business test failure.
 
 ### After Final Deployment
 
-Run smoke tests to confirm that service registration, configuration, the database, Redis, RabbitMQ, and core APIs are available in the deployment environment. Smoke tests do not repeat full coverage of every detail.
+Run smoke tests only.
+
+Smoke tests minimally cover happy-path core write-APIs in addition to service registration, configuration, database, Redis, RabbitMQ, and core API reachability checks.
+
+Upon smoke-test failure, raise alerts and prioritize version rollback per `docs10-ci-cd-deployment.md`; in-place debugging inside the final deployment environment is forbidden.
 
 ## Test Data
 
-### Test-Database Data
+Automated tests must use `voyra_test` or another dedicated test database.
 
-- Backend unit-test data is produced by mocks and does not operate on the database.
-- Mapper integration tests use the independent test database `voyra_test`.
-- Integration tests prepare their own data and clean it up after testing.
-- Cart items and test orders created during manual verification must be deleted after verification.
-- Tests must not write to or modify the demo database.
+Automated tests must not write to the demo database.
 
-### Demo-Database Data
+AI must not reset, delete, truncate, or migrate the demo database.
 
-- The demo-data reset entry point has not been implemented.
-- AI is currently prohibited from resetting demo data on its own.
-- After the reset entry point is implemented and finalized, follow the confirmed rules.
-- Any data that must be retained should have its retention reason documented.
+Test data cleanup must be handled by test code or explicit scripts.
 
-## Test Environments
+Hard-coded plaintext secrets, credentials and accounts are prohibited within test code. Test accounts and credentials shall be managed via configuration.
 
-V1.0 does not create a separate, long-running complete test environment.
+If test-data cleanup fails after integration tests, log affected table names for manual dirty-data removal.
 
-Continue using:
+## Defect & Regression
 
-- The local development environment.
-- An independent local test database.
-- A GitHub Actions MySQL service container.
-- The cloud server for full-service joint testing.
-
-If CI later requires stable middleware, multiple collaborators need test isolation, or integration tests frequently depend on real middleware, consider a separate test environment.
+- When fixing defects, add or update test cases that reproduce the problem. High-risk defect fixes require cloud-server verification and cannot rely solely on unit tests.
+- If a root cause of a defect is insufficient test coverage, corresponding test cases shall be supplemented.
+- Regression only covers affected modules and corresponding risk categories. Full-project regression is not required for minor defect fixes.
 
 ## Pre-Commit Baseline
 
-Before committing, at least ensure:
+Before every commit, AI must check:
 
-- Affected code compiles.
-- Affected tests pass.
-- Frontend type checking and build pass.
-- No `System.out.println`.
-- No `e.printStackTrace()`.
-- Documentation and code describe the same behavior.
-- High-risk logic changes have completed cloud-server verification as required.
-- No unconfirmed `TODO`, `FIXME`, or `// 待确认` marker remains. If one must be retained, document the blocking reason and the corresponding document section or issue number, and explain it in the commit message.
+- Code compiles
+- Relevant tests pass
+- No temporary files are committed
+- No secrets, tokens, passwords, or private keys are committed
+- No unresolved TODO or FIXME is added unless explicitly approved
+- Documentation updates are included when business rules, APIs, configuration, or architecture change
+- No temporary debug flags hard-coded to debug-mode-true are committed to the main branch
 
 ## Scenarios Where AI Must Stop
 
-AI must stop and report according to `04-ai-collaboration-workflow.md` when:
+AI must stop and ask the user when:
 
-- A test failure cannot be attributed to a code error, test error, or missing requirement.
-- The implementation conflicts with finalized documentation.
-- A retry, compensation, fallback, or cross-service table read needs to be added.
-- Database structure needs to change, including tables, fields, indexes, constraints, field types, or data semantics.
-- Cross-service contracts need to change, including API response fields or event fields.
-- Payment, order creation, idempotency, or data-consistency rules are involved.
-- It is unclear whether the change belongs to V1.0 scope.
+- Required external documents are missing
+- API contracts are unclear
+- Database schema conflicts with code
+- Payment or order behavior is ambiguous
+- A test requires real payment provider credentials
+- A test requires cloud test environment mutation
+- A fix touches permission logic, security configuration, or production configuration
+- Permission-check or privilege-protection logic needs modification
+- Fixing high-priority defects without clear requirements or reproduction steps
+
+In these cases, AI must not guess. It must report the missing information and the exact decision needed.
+
+## Future Scope
+
+The following are explicitly deferred and not mandatory for V1.0:
+
+- Performance baseline: V1.0 does not define mandatory QPS or response-time targets; a performance baseline will be defined in a later release.
+- Security testing baseline: OWASP checks, injection, XSS, CSRF, and full security scanning are deferred to V1.1; coding-level rules in `docs09-coding-rules.md` still apply.
+- Test artifact archiving: V1.0 records test reports and log snapshots manually in PR comments; automated archiving will be considered later.
+- Rollback operations: full rollback procedures are owned by `docs10-ci-cd-deployment.md`.

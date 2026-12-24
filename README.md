@@ -7,19 +7,21 @@ Voyra is a scene-driven outfit exploration and shopping product, built around th
 ## Documentation
 
 - [Product Documentation](./docs/01-product/README.md) — Product positioning, architecture, user journeys, MVP scope, module breakdown, and roadmap.
-- [Architecture Documentation](./docs/02-architecture/README.md) — System architecture, technology baseline, module contracts, engineering rules, and deployment guidelines.
+- [Architecture Documentation](./docs/02-architecture/README.md) — System architecture, technology baseline, module contracts, and data models.
+- [Development Standards](./docs/03-development-standards/README.md) — Engineering baseline, coding rules, logging standards, and CI/CD deployment guidelines.
 
 ## Tech Stack
 
 ### Frontend
 
 - **React + TypeScript**: Interactive, type-safe UI components.
+- **Vite**: Frontend build tool and dev server.
 - **Frontend state management**: Client-side state and view updates.
 - **Shared component library**: Reusable UI components, utility functions, and constants.
 
 ### Backend
 
-- **JDK 17 + Spring Boot 3**: Main application framework and RESTful API layer.
+- **JDK + Spring Boot**: Main application framework and RESTful API layer.
 - **Maven**: Dependency management and project build.
 - **Spring Cloud and Spring Cloud Gateway**: Service infrastructure and API routing.
 - **Nacos**: Configuration and service registry.
@@ -37,8 +39,9 @@ Voyra is a scene-driven outfit exploration and shopping product, built around th
 - **frontend**: React application, including pages, components, state management, and API calls.
 - **docs**: Project documentation.
   - **docs/01-product**: Product design, MVP scope, module breakdown, and roadmap.
-  - **docs/02-architecture**: System architecture, technology baseline, module contracts, engineering rules, and deployment guidelines.
-    - **03-module-contract**: Per-module interface contracts, service mapping, and data models.
+  - **docs/02-architecture**: System architecture, technology baseline, module contracts, and data models.
+    - **docs/02-architecture/03-module-contract**: Per-module interface contracts, service mapping, and data models.
+  - **docs/03-development-standards**: Engineering baseline, coding rules, logging standards, and CI/CD deployment guidelines.
 
 ## Development Plan
 
@@ -61,17 +64,24 @@ V1.0 excludes personalized recommendations, free-form AI conversation, external 
 
 ### Environment Dependencies
 
-- JDK 17+
-- Maven 3.8+
-- MySQL 8.0+
-- Redis 7.x+
-- RabbitMQ 3.12+
-- Node.js 18+
+- JDK 17 LTS
+- Maven 3.9.x
+- Spring Boot 3.5.x
+- Spring Cloud 2025.0.x
+- Nacos 3.x
+- MySQL 8.0.x
+- Redis 7.x
+- RabbitMQ 3.13.x
+- Node.js 20 LTS
+- React 18.3.x
+- TypeScript 5.7.x
+- Vite 6.x
 
 ### Local Startup
 
+- Establish SSH tunnels to the cloud development environment to access MySQL, Redis, RabbitMQ, and Nacos.
 - Initialize the database using the schema scripts in the backend resources directory.
-- Update connection settings for MySQL, Redis, and RabbitMQ in `application.yml`.
+- Update connection settings for MySQL, Redis, RabbitMQ, and Nacos in `application.yml` to point to the local tunnel ports.
 - Navigate to each backend service module and start it with Maven: `mvn spring-boot:run`.
 - In the frontend directory, install dependencies and start the dev server: `npm install && npm run dev`.
 - Check the console output for the frontend access URL.

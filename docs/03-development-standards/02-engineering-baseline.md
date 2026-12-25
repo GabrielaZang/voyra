@@ -40,21 +40,22 @@ The local machine must not be treated as the final proof for:
 
 Start only the current module and its minimum required dependencies. Do not start all microservices or the complete test suite by default.
 
-### Cloud Development Environment
+### Cloud Integration Environment
 
-The cloud development environment hosts the shared development and test dependencies:
+During the V1.0 integration phase, this is a single domestic cloud server used for joint debugging and full-chain validation.
 
 - Nacos, MySQL, Redis, and RabbitMQ run through Docker Compose.
 - `voyra_dev` is used for daily development, interface self-testing, and business-flow integration.
 - `voyra_test` is used for repeatable Mapper, SQL, transaction, and unique-index integration tests.
 - Nacos uses the `dev` namespace for development configuration.
+- Redis key prefixes and RabbitMQ naming are separated within the shared server.
 
 This environment is used for:
 
 - Full service startup verification.
 - Real MySQL, Redis, and RabbitMQ integration.
 - Cross-service API flows.
-- Payment and order state-transition tests.
+- Mock payment and order state-transition tests.
 - Message queue retry and dead-letter verification.
 - Frontend-backend integration verification.
 - Final pre-merge validation for high-risk changes.
@@ -65,13 +66,13 @@ Network access is restricted by security groups. Middleware ports are not expose
 
 ### Cloud Demo Environment
 
-The cloud demo environment is used for deployment and post-deployment smoke tests.
+The final demo environment is planned as a separate overseas deployment after full-chain validation on the integration server.
 
 It must not be used for large-scale automated testing, repeated debugging, or creating dirty test data.
 
 After deployment, run only minimal smoke checks: service registration, configuration, database, Redis, RabbitMQ, and core APIs needed to prove that the system is alive and reachable.
 
-Smoke-test failures trigger alerts. Do not accept new traffic until the issues are resolved or rollback is completed. Rollback follows `./docs/03-development-standards/docs10-ci-cd-deployment.md`.
+Smoke-test failures trigger alerts. Do not accept new traffic until the issues are resolved or rollback is completed. Rollback follows `./docs/10-ci-cd-deployment.md`.
 
 ## Test Scope
 
@@ -83,7 +84,7 @@ The following areas must have tests or verification records before merge:
 - Product detail and product data consistency.
 - Cart add, update, delete, and inline validation behavior.
 - Order creation and state transitions, including the rule that an order is created only after successful payment.
-- Payment initiation, callback, idempotency, and duplicate notification handling.
+- Mock payment initiation, mock payment result handling, idempotency, and duplicate mock payment result handling.
 - Product snapshot consistency in orders.
 - RabbitMQ message publishing, consumption, retry, and failure handling.
 - Redis cache consistency with MySQL.
@@ -92,7 +93,7 @@ The following areas must have tests or verification records before merge:
 
 V1.0 does not include cancellation, timeout, refund, inventory locking, stock-related state changes, or coupon and discount calculation. These areas are not part of the V1.0 test baseline.
 
-Failure scenarios must also verify TraceId propagation, MDC context, and error logging with sufficient diagnostic information. Exceptions must not be silently swallowed. Logging details follow `./docs/03-development-standards/docs07-logging-tracing.md`.
+Failure scenarios must also verify TraceId propagation, MDC context, and error logging with sufficient diagnostic information. Exceptions must not be silently swallowed. Logging details follow `./docs/03-development-standards/07-logging-tracing.md`.
 
 ### Ordinary Read-Only Logic
 
@@ -168,7 +169,7 @@ End-to-end verification checks business-flow correctness. Concurrency and high-t
 End-to-end verification is required for:
 
 - Successful payment leading to exactly one order creation.
-- Duplicate payment callback handling.
+- Duplicate mock payment result handling.
 - Cart to checkout to payment flow.
 - Precise cart cleanup after successful order creation.
 - Any cross-service state transition.
@@ -280,7 +281,7 @@ Run smoke tests only.
 
 Smoke tests minimally cover service registration, configuration, database, Redis, RabbitMQ, core API reachability, and happy-path core write APIs.
 
-Upon smoke-test failure, raise an alert and prioritize rollback according to `./docs/03-development-standards/docs10-ci-cd-deployment.md`. In-place debugging inside the demo environment is forbidden.
+Upon smoke-test failure, raise an alert and prioritize rollback according to `./docs/03-development-standards/10-ci-cd-deployment.md`. In-place debugging inside the demo environment is forbidden.
 
 ## Test Data
 
@@ -332,7 +333,7 @@ In these cases, AI must not guess. It must report the missing information and th
 The following are explicitly deferred and not mandatory for V1.0:
 
 - Performance baseline: V1.0 does not define mandatory QPS or response-time targets.
-- Security testing baseline: full OWASP, injection, XSS, CSRF, and security scanning are deferred. Coding-level rules in `./docs/03-development-standards/docs09-coding-rules.md` still apply.
+- Security testing baseline: full OWASP, injection, XSS, CSRF, and security scanning are deferred. Coding-level rules in `./docs/03-development-standards/09-coding-rules.md` still apply.
 - Test artifact archiving: V1.0 records test reports and log snapshots manually in pull request comments.
-- Full rollback procedures: owned by `./docs/03-development-standards/docs10-ci-cd-deployment.md`.
+- Full rollback procedures: owned by `./docs/03-development-standards/10-ci-cd-deployment.md`.
 - Playwright, Cypress, and a mandatory full E2E layer.

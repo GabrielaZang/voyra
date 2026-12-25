@@ -7,8 +7,9 @@ Voyra is a scene-driven outfit exploration and shopping product, built around th
 ## Documentation
 
 - [Product Documentation](./docs/01-product/README.md) — Product positioning, architecture, user journeys, MVP scope, module breakdown, and roadmap.
-- [Architecture Documentation](./docs/02-architecture/README.md) — System architecture, technology baseline, module contracts, and data models.
+- [Architecture Documentation](./docs/02-architecture/README.md) — System architecture, technology baseline, and module contracts.
 - [Development Standards](./docs/03-development-standards/README.md) — Engineering baseline, coding rules, logging standards, and CI/CD deployment guidelines.
+- [Data Documentation](./docs/04-data/01-data-design.md) — Data design, entity boundaries, table ownership, constraints, and SQL draft.
 
 ## Tech Stack
 
@@ -39,9 +40,12 @@ Voyra is a scene-driven outfit exploration and shopping product, built around th
 - **frontend**: React application, including pages, components, state management, and API calls.
 - **docs**: Project documentation.
   - **docs/01-product**: Product design, MVP scope, module breakdown, and roadmap.
-  - **docs/02-architecture**: System architecture, technology baseline, module contracts, and data models.
-    - **docs/02-architecture/03-module-contract**: Per-module interface contracts, service mapping, and data models.
+  - **docs/02-architecture**: System architecture, technology baseline, and module contracts.
+    - **docs/02-architecture/03-module-contract**: Per-module interface contracts and service mapping.
   - **docs/03-development-standards**: Engineering baseline, coding rules, logging standards, and CI/CD deployment guidelines.
+  - **docs/04-data**: Data design and SQL draft.
+    - **docs/04-data/01-data-design.md**: Core data design, entity relationships, table ownership, and constraints.
+    - **docs/04-data/02-sql-draft.md**: Draft SQL and DDL, not yet executed.
 
 ## Development Plan
 

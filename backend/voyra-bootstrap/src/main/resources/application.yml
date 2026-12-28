@@ -1,2 +1,6 @@
 server:
   port: 8080
+
+logging:
+  pattern:
+    correlation: "[traceId=%X{traceId:-NO_TRACE_ID}] "

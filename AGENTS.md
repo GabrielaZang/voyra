@@ -39,6 +39,7 @@
 - `02-architecture09-coding-rules.md` — naming, layering, exceptions, transactions, dependency injection, and messaging.
 - `02-architecture10-ci-cd-deployment.md` — CI pipeline, deployment, smoke-test and rollback procedures.
 - `02-architecture11-cache-strategy.md` — cache selection, key naming, TTL, invalidation, consistency, risk protection, and module cache policies.
+- `02-architecture12-environment-variables.md` — environment-variable baseline, Spring profiles, and port settings.
 
 ### Pending path confirmation
 

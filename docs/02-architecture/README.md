@@ -42,6 +42,7 @@ Voyra is a lightweight React and Spring Cloud microservice outfit-commerce portf
 - [08 High Risk Logic](./08-high-risk-logic.md)
 - [09 Coding Rules](./09-coding-rules.md)
 - [10 CI/CD & Deployment](./10-ci-cd-deployment.md)
+- [12 Environment Variables](./12-environment-variables.md)
 
 ## V1.0 Boundaries
 

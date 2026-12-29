@@ -1,0 +1,11 @@
+services:
+  voyra-bootstrap:
+    build:
+      context: .
+      dockerfile: voyra-bootstrap/Dockerfile
+    image: voyra-bootstrap:local
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 8080

@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
 
     SUCCESS(0, "success", HttpStatus.OK),
+    VALIDATION_ERROR(40000, "validation error", HttpStatus.BAD_REQUEST),
     RESOURCE_NOT_FOUND(40400, "resource not found", HttpStatus.NOT_FOUND),
     SYSTEM_ERROR(50000, "system error", HttpStatus.INTERNAL_SERVER_ERROR);
 

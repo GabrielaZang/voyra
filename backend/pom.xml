@@ -18,6 +18,7 @@
     <name>voyra-parent</name>
 
     <modules>
+        <module>voyra-common</module>
         <module>voyra-bootstrap</module>
     </modules>
 
